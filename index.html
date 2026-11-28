@@ -58,10 +58,10 @@
         color: #f3ecd9;
         display: flex; align-items: center; justify-content: center;
         padding: 1.5rem 1.25rem;
-        transition: opacity 0.7s ease, visibility 0.7s;
+        transition: opacity 0.7s ease, visibility 0.7s, transform 0.7s ease;
         overflow-y: auto;
       }
-      .cover.opened { opacity: 0; visibility: hidden; pointer-events: none; }
+      .cover.opened { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(0.96); }
       .cover-inner { max-width: 560px; width: 100%; text-align: center; margin: auto; }
       .cover-frame {
         border: 1px solid rgba(201, 162, 39, 0.65);
@@ -149,6 +149,33 @@
       .rsvp-ok { text-align: center; color: #2e6b34; font-weight: 600; margin: 0.8rem 0 0; }
       .rsvp-ok[hidden] { display: none; }
 
+      /* ---------- Animasi maksimal tiap bagian (navy-emas) ---------- */
+      @keyframes goldLine { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      @keyframes frameIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+      @keyframes breathe { 0%, 100% { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(201, 162, 39, 0.45); } 50% { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 0 9px rgba(201, 162, 39, 0); } }
+      @keyframes shineMove { to { left: 135%; } }
+      @keyframes haloPulse { 0%, 100% { box-shadow: 0 0 0 5px rgba(169, 126, 34, 0.15), var(--shadow); } 50% { box-shadow: 0 0 0 10px rgba(169, 126, 34, 0.08), var(--shadow); } }
+      @keyframes iconIn { 0% { opacity: 0; transform: scale(0.4) translateY(8px); } 60% { transform: scale(1.15) translateY(0); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+      @keyframes kenBurns { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
+      @keyframes captionUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+      @keyframes agendaFlash { 0% { background: rgba(201, 162, 39, 0.16); } 100% { background: transparent; } }
+      .read-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); z-index: 70; }
+      .cover .rule { animation: goldLine 1.2s ease 0.9s both; }
+      .cover-frame { animation: frameIn 1s ease both; }
+      .cover.opened { transform: scale(0.96); }
+      .btn-open { position: relative; overflow: hidden; animation: breathe 3.2s ease-in-out infinite; }
+      .btn-open::after { content: ""; position: absolute; top: 0; left: -70%; width: 45%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent); transform: skewX(-20deg); pointer-events: none; }
+      .btn-open:hover::after { animation: shineMove 0.8s ease; }
+      .slide.is-active img { animation: kenBurns 14s ease-in-out infinite alternate; }
+      .slide.is-active figcaption { animation: captionUp 0.7s ease both; }
+      .detail-card.in .detail-item svg { animation: iconIn 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+      .detail-card.in .detail-item:nth-child(1) svg { animation-delay: 0.15s; }
+      .detail-card.in .detail-item:nth-child(2) svg { animation-delay: 0.3s; }
+      .detail-card.in .detail-item:nth-child(3) svg { animation-delay: 0.45s; }
+      .agenda li::marker { color: var(--gold); font-weight: 700; }
+      .agenda li.in { animation: agendaFlash 0.9s ease both; }
+      .field input[type="text"]:focus, .field textarea:focus { border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.25); outline: none; transform: translateY(-1px); }
+
       .petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
       .petal {
         position: absolute; top: -4vh; border-radius: 62% 38% 62% 38%;
@@ -167,7 +194,7 @@
       .btn:hover { transform: translateY(-2px); }
       .hero-img { overflow: hidden; }
       .hero-img img { animation: zoomSlow 16s ease-in-out infinite alternate; will-change: transform; }
-      .prof-photo { animation: floatY 6.5s ease-in-out infinite; }
+      .prof-photo { animation: floatY 6.5s ease-in-out infinite, haloPulse 5s ease-in-out infinite; }
       .sec-head .orn span, footer .orn span { animation: ornPulse 4.5s ease-in-out infinite; }
       .cd-cell b { display: block; }
       .cd-cell b.tick { animation: tickPop 0.35s ease; }
@@ -300,6 +327,7 @@
       .field input[type="text"], .field select, .field textarea {
         width: 100%; font-family: inherit; font-size: 1.05rem; color: var(--ink);
         background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 0.55rem 0.7rem;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
       }
       .field textarea { min-height: 5.2rem; resize: vertical; }
       .radio-row { display: flex; gap: 0.7rem; flex-wrap: wrap; }
@@ -338,8 +366,12 @@
         .cover { transition: none; }
         .cover-frame > *, .cover-photo, .hero-img img, .prof-photo,
         .sec-head .orn span, footer .orn span, .cd-cell b.tick,
-        .wish-card.pop, .music-btn.playing .ico-on { animation: none !important; }
+        .wish-card.pop, .music-btn.playing .ico-on,
+        .cover .rule, .cover-frame, .btn-open, .slide.is-active img,
+        .slide.is-active figcaption, .detail-card.in .detail-item svg,
+        .agenda li.in { animation: none !important; }
         .petal { display: none; }
+        .read-progress { display: none; }
         .btn, .btn-open, .slide, .slide-btn, .slide-dot { transition: none; }
         .btn:hover, .btn-open:hover { transform: none; }
       }
@@ -347,6 +379,7 @@
   </head>
   <body class="locked">
 
+    <div class="read-progress" id="readProgress" aria-hidden="true"></div>
     <!-- ================= SAMPUL ================= -->
     <audio id="bgAudio" src="backsound-sambutan.mp3" loop preload="auto"></audio>
     <button class="music-btn paused" id="musicBtn" type="button" aria-pressed="false" aria-label="Putar musik" title="Musik" hidden>
@@ -689,6 +722,15 @@
             elS = document.getElementById("cdS"),
             cdWrap = document.getElementById("countdown"),
             cdDone = document.getElementById("cdDone");
+        function bump(el, txt) {
+          if (!el || el.textContent === txt) return;
+          el.textContent = txt;
+          if (!reduceMotion) {
+            el.classList.remove("tick");
+            void el.offsetWidth;
+            el.classList.add("tick");
+          }
+        }
         function pad(n) { return String(n).padStart(2, "0"); }
         function tick() {
           var diff = target - Date.now();
@@ -701,18 +743,10 @@
           var h = Math.floor(diff % 86400000 / 3600000);
           var m = Math.floor(diff % 3600000 / 60000);
           var s = Math.floor(diff % 60000 / 1000);
-          elD.textContent = d;
-          elH.textContent = pad(h);
-          elM.textContent = pad(m);
-          var sTxt = pad(s);
-          if (elS.textContent !== sTxt) {
-            elS.textContent = sTxt;
-            if (!reduceMotion) {
-              elS.classList.remove("tick");
-              void elS.offsetWidth;
-              elS.classList.add("tick");
-            }
-          }
+          bump(elD, String(d));
+          bump(elH, pad(h));
+          bump(elM, pad(m));
+          bump(elS, pad(s));
           return true;
         }
         if (tick()) {
@@ -724,6 +758,37 @@
           el.classList.add("reveal");
           el.style.transitionDelay = ((i % 5) * 70) + "ms";
         });
+
+        /* Paragraf sambutan muncul berurutan */
+        document.querySelectorAll(".greeting p").forEach(function (el, i) {
+          el.classList.add("reveal");
+          el.style.transitionDelay = (i * 130) + "ms";
+        });
+
+        /* Bilah kemajuan baca + paralaks hero */
+        var readBar = document.getElementById("readProgress");
+        var heroImg = document.querySelector(".hero-img");
+        function onScrollFx() {
+          if (readBar) {
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            readBar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
+          }
+          if (heroImg && !reduceMotion) {
+            var r = heroImg.getBoundingClientRect();
+            if (r.bottom > 0 && r.top <= 0) {
+              heroImg.style.translate = "0 " + Math.round(-r.top * 0.06) + "px";
+            }
+          }
+        }
+        if (!reduceMotion) {
+          var scrollTick = false;
+          window.addEventListener("scroll", function () {
+            if (scrollTick) return;
+            scrollTick = true;
+            requestAnimationFrame(function () { onScrollFx(); scrollTick = false; });
+          }, { passive: true });
+          onScrollFx();
+        }
 
         /* Animasi muncul saat digulir */
         var revealEls = document.querySelectorAll(".reveal");
