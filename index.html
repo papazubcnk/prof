@@ -123,6 +123,31 @@
       @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
       @keyframes ornPulse { 0%, 100% { transform: rotate(45deg) scale(1); } 50% { transform: rotate(45deg) scale(1.4); } }
       @keyframes tickPop { 0% { transform: scale(1.22); } 100% { transform: scale(1); } }
+      @keyframes wishIn { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+      @keyframes notePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+
+      /* ---------- Musik & buku tamu ---------- */
+      .music-btn { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--gold-bright); background: #152a47; color: #dcbc55; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+      .music-btn svg { width: 22px; height: 22px; }
+      .music-btn .ico-off { display: none; }
+      .music-btn.paused .ico-off { display: block; }
+      .music-btn.paused .ico-on { display: none; }
+      .music-btn.playing .ico-on { animation: notePulse 1.6s ease-in-out infinite; }
+      .music-btn[hidden] { display: none; }
+      .wish-count { text-align: center; color: var(--ink-soft); margin: 0.2rem 0 0; }
+      .wish-list { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: 0.8rem; }
+      .wish-card { background: var(--paper-card); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 10px; padding: 0.9rem 1rem; box-shadow: var(--shadow); }
+      .wish-card.pop { animation: wishIn 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+      .wish-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.6rem; }
+      .wish-name { font-weight: 700; color: var(--navy); }
+      .wish-inst { color: var(--ink-soft); font-size: 0.9rem; }
+      .wish-hadir { margin-left: auto; font-size: 0.78rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: 999px; background: #e7f0e4; color: #2e6b34; }
+      .wish-hadir.no { background: #f1ece2; color: #7a6a3f; }
+      .wish-text { margin: 0.45rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .wish-time { margin: 0.45rem 0 0; font-size: 0.8rem; color: var(--ink-soft); }
+      .wish-empty { text-align: center; color: var(--ink-soft); font-style: italic; }
+      .rsvp-ok { text-align: center; color: #2e6b34; font-weight: 600; margin: 0.8rem 0 0; }
+      .rsvp-ok[hidden] { display: none; }
 
       .petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
       .petal {
@@ -312,7 +337,8 @@
         .reveal { opacity: 1; transform: none; transition: none; }
         .cover { transition: none; }
         .cover-frame > *, .cover-photo, .hero-img img, .prof-photo,
-        .sec-head .orn span, footer .orn span, .cd-cell b.tick { animation: none !important; }
+        .sec-head .orn span, footer .orn span, .cd-cell b.tick,
+        .wish-card.pop, .music-btn.playing .ico-on { animation: none !important; }
         .petal { display: none; }
         .btn, .btn-open, .slide, .slide-btn, .slide-dot { transition: none; }
         .btn:hover, .btn-open:hover { transform: none; }
@@ -322,6 +348,11 @@
   <body class="locked">
 
     <!-- ================= SAMPUL ================= -->
+    <audio id="bgAudio" src="backsound-sambutan.mp3" loop preload="auto"></audio>
+    <button class="music-btn paused" id="musicBtn" type="button" aria-pressed="false" aria-label="Putar musik" title="Musik" hidden>
+      <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+    </button>
     <div class="cover" id="cover" role="dialog" aria-label="Sampul undangan">
       <div class="petals" id="petals" aria-hidden="true"></div>
       <div class="cover-inner">
@@ -547,7 +578,19 @@
             </div>
             <p class="copy-ok" id="copyOk"></p>
           </div>
+          <p class="rsvp-ok" id="rsvpOk" role="status" hidden></p>
         </form>
+      </section>
+
+      <!-- ================= BUKU TAMU ================= -->
+      <section aria-label="Buku tamu">
+        <div class="sec-head reveal">
+          <div class="orn"><span></span></div>
+          <h2>Buku Tamu</h2>
+        </div>
+        <p class="wish-count" id="wishCount" aria-live="polite"></p>
+        <ul class="wish-list" id="wishList"></ul>
+        <p class="wish-empty" id="wishEmpty">Belum ada ucapan — jadilah yang pertama mengirimkan doa.</p>
       </section>
 
       <!-- ================= PENUTUP ================= -->
@@ -599,7 +642,44 @@
           cover.classList.add("opened");
           document.body.classList.remove("locked");
           window.scrollTo(0, 0);
+          playMusic();
         });
+
+        /* Musik latar: Backsound Sambutan Menuju Podium (MP3, loop) */
+        var musicBtn = document.getElementById("musicBtn");
+        var bgAudio = document.getElementById("bgAudio");
+        var musicWanted = false;
+        function setMusicUI(state) {
+          if (!musicBtn) return;
+          musicBtn.classList.toggle("playing", state === "playing");
+          musicBtn.classList.toggle("paused", state !== "playing");
+          musicBtn.setAttribute("aria-pressed", state === "playing" ? "true" : "false");
+          musicBtn.setAttribute("aria-label", state === "playing" ? "Jeda musik" : "Putar musik");
+        }
+        function playMusic() {
+          musicWanted = true;
+          if (bgAudio) {
+            try { bgAudio.volume = 0.6; } catch (err) {}
+            var p = bgAudio.play();
+            if (p && p.catch) p.catch(function () { /* pemutaran ditolak, tunggu ketukan berikutnya */ });
+          }
+        }
+        function pauseMusic() {
+          musicWanted = false;
+          if (bgAudio) bgAudio.pause();
+        }
+        if (bgAudio) {
+          bgAudio.addEventListener("playing", function () { setMusicUI("playing"); });
+          bgAudio.addEventListener("pause", function () { setMusicUI("paused"); });
+          bgAudio.addEventListener("canplay", function () { if (musicBtn) musicBtn.hidden = false; });
+          bgAudio.addEventListener("error", function () { if (musicBtn) musicBtn.hidden = true; });
+          if (bgAudio.readyState >= 3 && musicBtn) musicBtn.hidden = false;
+        }
+        if (musicBtn) {
+          musicBtn.addEventListener("click", function () {
+            if (musicBtn.classList.contains("playing")) pauseMusic(); else playMusic();
+          });
+        }
 
         /* Hitung mundur ke Rabu, 16 Desember 2026 pukul 09.00 WITA (UTC+8) */
         var target = Date.UTC(2026, 11, 16, 1, 0, 0);
@@ -725,11 +805,99 @@
           }
         })();
 
-        /* Konfirmasi kehadiran: susun pesan, lalu salin */
+        /* Konfirmasi kehadiran + buku tamu: simpan ucapan, tampilkan dengan animasi */
         var form = document.getElementById("rsvpForm");
         var result = document.getElementById("rsvpResult");
         var resultText = document.getElementById("rsvpText");
         var copyOk = document.getElementById("copyOk");
+        var wishList = document.getElementById("wishList");
+        var wishEmpty = document.getElementById("wishEmpty");
+        var wishCount = document.getElementById("wishCount");
+        var rsvpOk = document.getElementById("rsvpOk");
+        var lastWishesJSON = "";
+        function timeLabel(ts) {
+          var d = new Date(ts);
+          if (isNaN(d.getTime())) return "";
+          var diff = Date.now() - d.getTime();
+          if (diff < 60000) return "baru saja";
+          if (diff < 3600000) return Math.floor(diff / 60000) + " menit lalu";
+          if (diff < 86400000) return Math.floor(diff / 3600000) + " jam lalu";
+          return d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+        }
+        function wishCard(w, animate) {
+          var li = document.createElement("li");
+          li.className = "wish-card" + (animate && !reduceMotion ? " pop" : "");
+          var head = document.createElement("div");
+          head.className = "wish-head";
+          var nm = document.createElement("span");
+          nm.className = "wish-name";
+          nm.textContent = w.nama || "Tamu Undangan";
+          head.appendChild(nm);
+          if (w.instansi) {
+            var ins = document.createElement("span");
+            ins.className = "wish-inst";
+            ins.textContent = w.instansi;
+            head.appendChild(ins);
+          }
+          var hd = document.createElement("span");
+          hd.className = "wish-hadir" + (w.hadir === "Berhalangan hadir" ? " no" : "");
+          hd.textContent = w.hadir || "Hadir";
+          head.appendChild(hd);
+          li.appendChild(head);
+          if (w.ucapan) {
+            var tx = document.createElement("p");
+            tx.className = "wish-text";
+            tx.textContent = w.ucapan;
+            li.appendChild(tx);
+          }
+          var tm = document.createElement("p");
+          tm.className = "wish-time";
+          tm.textContent = timeLabel(w.ts);
+          li.appendChild(tm);
+          return li;
+        }
+        function renderWishes(list) {
+          if (!wishList) return;
+          wishList.innerHTML = "";
+          if (!list || !list.length) {
+            wishEmpty.hidden = false;
+            wishCount.textContent = "";
+            return;
+          }
+          wishEmpty.hidden = true;
+          wishCount.textContent = list.length + " ucapan & doa";
+          list.forEach(function (w, i) {
+            var card = wishCard(w, true);
+            if (!reduceMotion) card.style.animationDelay = Math.min(i, 8) * 60 + "ms";
+            wishList.appendChild(card);
+          });
+        }
+        function loadWishes() {
+          fetch("/api/wishes", { headers: { "Accept": "application/json" } })
+            .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
+            .then(function (d) {
+              var json = JSON.stringify(d.wishes || []);
+              if (json === lastWishesJSON) return;
+              lastWishesJSON = json;
+              renderWishes(d.wishes || []);
+            })
+            .catch(function () { /* buku tamu tidak tersedia di salinan ini */ });
+        }
+        loadWishes();
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) loadWishes(); });
+        setInterval(function () { if (!document.hidden) loadWishes(); }, 60000);
+        function composeMessage(nama, instansi, hadir, ucapan) {
+          var lines = [
+            "Konfirmasi Kehadiran — Pengukuhan Profesor Universitas Bosowa",
+            "Rabu, 16 Desember 2026, Balai Sidang 45, Makassar",
+            "",
+            "Nama: " + nama
+          ];
+          if (instansi) lines.push("Instansi: " + instansi);
+          lines.push("Kehadiran: " + hadir);
+          if (ucapan) lines.push("Ucapan: " + ucapan);
+          return lines.join("\n");
+        }
         form.addEventListener("submit", function (ev) {
           ev.preventDefault();
           var nama = document.getElementById("fNama").value.trim();
@@ -744,19 +912,36 @@
           var instansi = document.getElementById("fInstansi").value.trim();
           var hadir = form.querySelector('input[name="hadir"]:checked').value;
           var ucapan = document.getElementById("fUcapan").value.trim();
-          var lines = [
-            "Konfirmasi Kehadiran — Pengukuhan Profesor Universitas Bosowa",
-            "Rabu, 16 Desember 2026, Balai Sidang 45, Makassar",
-            "",
-            "Nama: " + nama
-          ];
-          if (instansi) lines.push("Instansi: " + instansi);
-          lines.push("Kehadiran: " + hadir);
-          if (ucapan) lines.push("Ucapan: " + ucapan);
-          resultText.textContent = lines.join("\n");
-          copyOk.textContent = "";
-          result.classList.add("show");
-          result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          var submitBtn = form.querySelector(".btn-submit");
+          if (submitBtn) submitBtn.disabled = true;
+          fetch("/api/wishes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ nama: nama, instansi: instansi, hadir: hadir, ucapan: ucapan })
+          })
+            .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
+            .then(function (d) {
+              if (submitBtn) submitBtn.disabled = false;
+              var saved = d.wish || { nama: nama, instansi: instansi, hadir: hadir, ucapan: ucapan, ts: Date.now() };
+              var card = wishCard(saved, true);
+              wishList.insertBefore(card, wishList.firstChild);
+              wishEmpty.hidden = true;
+              wishCount.textContent = wishList.children.length + " ucapan & doa";
+              lastWishesJSON = "";
+              result.classList.remove("show");
+              rsvpOk.hidden = false;
+              rsvpOk.textContent = "Terima kasih! Ucapan Anda sudah tersimpan di buku tamu.";
+              document.getElementById("fUcapan").value = "";
+              card.scrollIntoView({ behavior: "smooth", block: "center" });
+            })
+            .catch(function () {
+              if (submitBtn) submitBtn.disabled = false;
+              resultText.textContent = composeMessage(nama, instansi, hadir, ucapan);
+              copyOk.textContent = "";
+              rsvpOk.hidden = true;
+              result.classList.add("show");
+              result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            });
         });
         document.getElementById("btnCopy").addEventListener("click", function () {
           var text = resultText.textContent;
