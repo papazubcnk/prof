@@ -714,6 +714,16 @@
           });
         }
 
+        /* Musik berhenti otomatis saat halaman tidak lagi tampil */
+        document.addEventListener("visibilitychange", function () {
+          if (!bgAudio) return;
+          if (document.hidden) {
+            if (!bgAudio.paused) bgAudio.pause();
+          } else if (musicWanted) {
+            playMusic();
+          }
+        });
+
         /* Hitung mundur ke Rabu, 16 Desember 2026 pukul 09.00 WITA (UTC+8) */
         var target = Date.UTC(2026, 11, 16, 1, 0, 0);
         var elD = document.getElementById("cdD"),
