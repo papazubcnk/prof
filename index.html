@@ -57,7 +57,7 @@
         background: var(--navy-deep);
         color: #f3ecd9;
         display: flex; align-items: center; justify-content: center;
-        padding: 1.5rem 1.25rem;
+        padding: 0.75rem;
         transition: opacity 0.7s ease, visibility 0.7s, transform 0.7s ease;
         overflow-y: auto;
       }
@@ -67,7 +67,7 @@
         border: 1px solid rgba(201, 162, 39, 0.65);
         outline: 1px solid rgba(201, 162, 39, 0.3);
         outline-offset: 5px;
-        padding: 2.4rem 1.6rem 2.2rem;
+        padding: 1.2rem 1.2rem 1.1rem;
         background: rgba(255, 255, 255, 0.02);
       }
       .cover .uni { letter-spacing: 0.32em; font-size: 0.8rem; text-transform: uppercase; color: #cbb26a; margin: 0 0 0.4rem; }
@@ -76,10 +76,10 @@
         font-weight: 700; font-size: clamp(1.7rem, 6vw, 2.5rem);
         line-height: 1.2; margin: 0.2rem 0 0.6rem; color: #f7f1de;
       }
-      .cover .rule { width: 74px; height: 1px; background: var(--gold-bright); margin: 1rem auto; position: relative; }
+      .cover .rule { width: 74px; height: 1px; background: var(--gold-bright); margin: 0.7rem auto; position: relative; }
       .cover-photo {
-        width: min(200px, 52vw); aspect-ratio: 4 / 4.6; object-fit: cover; object-position: top center;
-        margin: 0.4rem auto 1.1rem; display: block; background: #ffffff;
+        width: min(170px, 44vw); max-height: 26dvh; aspect-ratio: 4 / 4.6; object-fit: cover; object-position: top center;
+        margin: 0.3rem auto 0.7rem; display: block; background: #ffffff;
         border-radius: 999px 999px 10px 10px;
         border: 2px solid var(--gold-bright);
         box-shadow: 0 0 0 5px rgba(201, 162, 39, 0.22), 0 14px 30px rgba(0, 0, 0, 0.4);
@@ -92,11 +92,24 @@
         box-shadow: 0 0 0 5px rgba(169, 126, 34, 0.15), var(--shadow);
       }
       .cover .rule::after { content: ""; position: absolute; left: 50%; top: -3.5px; width: 7px; height: 7px; background: var(--gold-bright); transform: translateX(-50%) rotate(45deg); }
-      .cover .prof-name { font-family: "Playfair Display", Georgia, serif; font-size: clamp(1.15rem, 4.6vw, 1.5rem); font-weight: 600; color: #eeddab; margin: 0.4rem 0 0.2rem; }
-      .cover .prof-field { font-style: italic; color: #cfd6c9; margin: 0 0 1.2rem; font-size: 1.02rem; }
-      .cover .to-label { color: #b9c2cd; margin: 1.4rem 0 0.1rem; font-size: 1rem; }
+      .cover .prof-name { font-family: "Playfair Display", Georgia, serif; font-size: clamp(1.15rem, 4.6vw, 1.5rem); font-weight: 600; color: #eeddab; margin: 0.3rem 0 0.15rem; }
+      .cover .prof-field { font-style: italic; color: #cfd6c9; margin: 0 0 0.7rem; font-size: 1.02rem; }
+      .cover .to-label { color: #b9c2cd; margin: 0.8rem 0 0.1rem; font-size: 1rem; }
       .cover .to-name { font-family: "Playfair Display", Georgia, serif; font-size: 1.3rem; font-weight: 600; color: #ffffff; margin: 0 0 0.2rem; overflow-wrap: anywhere; }
-      .cover .to-note { color: #93a3b5; font-size: 0.92rem; font-style: italic; margin: 0 0 1.5rem; }
+      .cover .to-note { color: #93a3b5; font-size: 0.92rem; font-style: italic; margin: 0 0 0.9rem; }
+      @media (max-height: 740px) {
+        .cover-photo { width: min(140px, 38vw); max-height: 22dvh; }
+        .cover-frame { padding: 0.8rem 1rem; }
+        .cover h1 { font-size: 1.45rem; }
+        .cover .prof-field { margin-bottom: 0.5rem; }
+        .cover .to-label { margin-top: 0.5rem; }
+        .cover .to-note { margin-bottom: 0.5rem; }
+      }
+      @media (max-height: 660px) {
+        .cover-photo { width: min(120px, 34vw); max-height: 20dvh; }
+        .cover .to-note { display: none; }
+        .cover .rule { margin: 0.5rem auto; }
+      }
       .btn-open {
         display: inline-flex; align-items: center; gap: 0.55rem;
         background: var(--gold-bright); color: #221a05; border: none; cursor: pointer;
