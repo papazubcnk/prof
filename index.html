@@ -60,6 +60,7 @@
         padding: 0.75rem;
         transition: opacity 0.7s ease, visibility 0.7s, transform 0.7s ease;
         overflow-y: auto;
+        perspective: 1100px;
       }
       .cover.opened { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(0.96); }
       .cover-inner { max-width: 560px; width: 100%; text-align: center; margin: auto; }
@@ -195,7 +196,7 @@
         background: radial-gradient(circle at 35% 35%, #ecd68f, #b98f1e);
         opacity: 0; animation: petalFall linear infinite; will-change: transform, opacity;
       }
-      .cover-inner { position: relative; z-index: 1; }
+      .cover-inner { position: relative; z-index: 1; will-change: transform; }
       .cover-frame > * { animation: riseIn 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 0.1s); }
       .cover-photo {
         animation: riseIn 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both, glowPulse 5s ease-in-out infinite;
@@ -384,6 +385,7 @@
         .slide.is-active figcaption, .detail-card.in .detail-item svg,
         .agenda li.in { animation: none !important; }
         .petal { display: none; }
+        .cover-inner { transform: none !important; }
         .read-progress { display: none; }
         .btn, .btn-open, .slide, .slide-btn, .slide-dot { transition: none; }
         .btn:hover, .btn-open:hover { transform: none; }
@@ -682,9 +684,42 @@
           }
         }
 
+        /* Tilt 3D sampul: bingkai miring mengikuti mouse / gerakan HP */
+        var coverInner = document.querySelector(".cover-inner");
+        var tiltTX = 0, tiltTY = 0, tiltCX = 0, tiltCY = 0, tiltRun = false;
+        function tiltLoop() {
+          tiltCX += (tiltTX - tiltCX) * 0.12;
+          tiltCY += (tiltTY - tiltCY) * 0.12;
+          if (coverInner) coverInner.style.transform = "rotateX(" + tiltCX.toFixed(2) + "deg) rotateY(" + tiltCY.toFixed(2) + "deg)";
+          if (Math.abs(tiltTX - tiltCX) > 0.01 || Math.abs(tiltTY - tiltCY) > 0.01) {
+            requestAnimationFrame(tiltLoop);
+          } else { tiltRun = false; }
+        }
+        function tiltKick() { if (!tiltRun) { tiltRun = true; requestAnimationFrame(tiltLoop); } }
+        var coverEl = document.getElementById("cover");
+        if (coverEl && coverInner && !reduceMotion) {
+          coverEl.addEventListener("mousemove", function (ev) {
+            var r = coverEl.getBoundingClientRect();
+            var nx = (ev.clientX - r.left) / r.width - 0.5;
+            var ny = (ev.clientY - r.top) / r.height - 0.5;
+            tiltTY = nx * 12; tiltTX = -ny * 10; tiltKick();
+          });
+          coverEl.addEventListener("mouseleave", function () { tiltTX = 0; tiltTY = 0; tiltKick(); });
+          window.addEventListener("deviceorientation", function (ev) {
+            if (coverEl.classList.contains("opened")) return;
+            if (ev.gamma == null || ev.beta == null) return;
+            tiltTY = Math.max(-7, Math.min(7, ev.gamma / 4));
+            tiltTX = Math.max(-7, Math.min(7, (ev.beta - 45) / -4));
+            tiltKick();
+          });
+        }
+
         /* Buka sampul */
         var cover = document.getElementById("cover");
         document.getElementById("btnOpen").addEventListener("click", function () {
+          if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+            DeviceOrientationEvent.requestPermission().catch(function () {});
+          }
           cover.classList.add("opened");
           document.body.classList.remove("locked");
           window.scrollTo(0, 0);
@@ -800,6 +835,24 @@
             var r = heroImg.getBoundingClientRect();
             if (r.bottom > 0 && r.top <= 0) {
               heroImg.style.translate = "0 " + Math.round(-r.top * 0.06) + "px";
+            }
+            /* Kartu hero melayang lebih pelan dari fotonya: kedalaman berlapis */
+            var heroCard = document.querySelector(".hero-card");
+            if (heroCard && r.bottom > 0) {
+              heroCard.style.translate = "0 " + Math.round(-r.top * 0.02) + "px";
+            }
+          }
+          /* Foto profil melebar dari bingkai lengkung saat di-scroll (ala "3D Motion") */
+          var profPhoto = document.querySelector(".prof-photo");
+          if (profPhoto && !reduceMotion) {
+            var pr = profPhoto.getBoundingClientRect();
+            var vh = window.innerHeight;
+            if (pr.bottom > 0 && pr.top < vh) {
+              var pp = 1 - (pr.top + pr.height / 2 - vh * 0.5) / (vh * 0.6);
+              pp = Math.max(0, Math.min(1, pp));
+              profPhoto.style.scale = (0.95 + 0.11 * pp).toFixed(3);
+              var rad = Math.round(999 - 879 * pp);
+              profPhoto.style.borderRadius = rad + "px " + rad + "px 10px 10px";
             }
           }
         }
