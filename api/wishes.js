@@ -34,6 +34,7 @@ async function kv(path, method) {
 
 function cleanStr(v, max) {
   if (typeof v !== "string") return "";
+  // buang karakter kontrol, kecuali baris baru & tab pada ucapan
   let s = "";
   for (let i = 0; i < v.length; i++) {
     const code = v.charCodeAt(i);
@@ -60,6 +61,39 @@ function clientIp(req) {
   const fwd = req.headers["x-forwarded-for"];
   const ip = Array.isArray(fwd) ? fwd[0] : (fwd || req.socket?.remoteAddress || "unknown");
   return String(ip).split(",")[0].trim();
+}
+
+// Kirim notifikasi Telegram tiap ada ucapan/konfirmasi kehadiran baru.
+// Token + chat tujuan HANYA dari env var Vercel (TELEGRAM_BOT_TOKEN,
+// TELEGRAM_CHAT_ID) — jangan pernah ditulis di repo ini (repo publik).
+// Gagal kirim tidak boleh menggagalkan penyimpanan ucapan.
+async function notifyTelegram(wish) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return;
+  const lines = [
+    "Ucapan baru di buku tamu pengukuhan:",
+    "Nama: " + wish.nama,
+    "Instansi: " + (wish.instansi || "-"),
+    "Kehadiran: " + wish.hadir,
+  ];
+  if (wish.ucapan) lines.push("Ucapan: " + wish.ucapan);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text: lines.join("\n") }),
+      signal: ctrl.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    console.log("telegram_notify", res.status, data.ok === true ? "ok" : (data.description || "fail"));
+  } catch (e) {
+    console.log("telegram_notify error", String(e && e.message ? e.message : e));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function rateLimited(ip) {
@@ -111,6 +145,7 @@ module.exports = async (req, res) => {
       };
       await kv("/lpush/" + KEY + "/" + encodeURIComponent(JSON.stringify(wish)), "POST");
       try { await kv("/ltrim/" + KEY + "/0/" + (MAX_KEEP - 1), "POST"); } catch (e) {}
+      notifyTelegram(wish).catch(() => {});
       return send(res, 201, { wish });
     }
 
