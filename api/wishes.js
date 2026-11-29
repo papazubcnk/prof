@@ -145,7 +145,11 @@ module.exports = async (req, res) => {
       };
       await kv("/lpush/" + KEY + "/" + encodeURIComponent(JSON.stringify(wish)), "POST");
       try { await kv("/ltrim/" + KEY + "/0/" + (MAX_KEEP - 1), "POST"); } catch (e) {}
-      notifyTelegram(wish).catch(() => {});
+      // WAJIB ditunggu (await): di serverless, pekerjaan yang tidak
+      // ditunggu bisa terpotong begitu respons dikirim. notifyTelegram
+      // sudah punya timeout 8 dtk + try/catch sendiri, jadi gagal kirim
+      // tidak pernah mengubah respons 201.
+      await notifyTelegram(wish);
       return send(res, 201, { wish });
     }
 
