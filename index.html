@@ -197,6 +197,25 @@
         opacity: 0; animation: petalFall linear infinite; will-change: transform, opacity;
       }
       .cover-inner { position: relative; z-index: 1; will-change: transform; }
+
+      /* Hiasan 3D di sisi kiri-kanan halaman */
+      .side-decor { position: fixed; inset: 0; z-index: 55; pointer-events: none; }
+      .edge-line { position: absolute; top: 0; bottom: 0; width: 2px; background: linear-gradient(to bottom, transparent, rgba(201, 162, 39, 0.55) 18%, rgba(201, 162, 39, 0.55) 82%, transparent); transition: translate 0.5s ease-out; }
+      .edge-left { left: 5px; translate: calc(var(--tx, 0px) * -0.5) 0; }
+      .edge-right { right: 5px; translate: calc(var(--tx, 0px) * 0.5) 0; }
+      .side-orn { position: absolute; translate: calc(var(--tx, 0px) * var(--d, 1)) calc(var(--sy, 0px) * var(--d, 1) + var(--ty, 0px) * var(--d, 1)); transition: translate 0.5s ease-out; will-change: translate; }
+      .orn-shape { display: block; animation: ornFloat 7s ease-in-out infinite; }
+      .orn-shape.diamond { width: 9px; height: 9px; background: var(--gold-bright); rotate: 45deg; opacity: 0.75; }
+      .orn-shape.ring { width: 13px; height: 13px; border: 1.5px solid var(--gold-bright); border-radius: 50%; opacity: 0.6; animation-duration: 8.5s; }
+      .orn-shape.dot { width: 5px; height: 5px; background: var(--gold); border-radius: 50%; opacity: 0.7; animation-duration: 6s; }
+      .orn-shape.bar { width: 2px; height: 26px; background: linear-gradient(to bottom, transparent, var(--gold-bright), transparent); opacity: 0.6; animation-duration: 9s; }
+      @keyframes ornFloat { 0%, 100% { transform: translateY(-5px); } 50% { transform: translateY(6px); } }
+      @media (max-width: 520px) {
+        .orn-shape.diamond { width: 7px; height: 7px; }
+        .orn-shape.ring { width: 10px; height: 10px; }
+        .orn-shape.bar { height: 20px; }
+        .side-orn { opacity: 0.85; }
+      }
       .cover-frame > * { animation: riseIn 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 0.1s); }
       .cover-photo {
         animation: riseIn 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both, glowPulse 5s ease-in-out infinite;
@@ -386,6 +405,8 @@
         .agenda li.in { animation: none !important; }
         .petal { display: none; }
         .cover-inner { transform: none !important; }
+        .side-orn .orn-shape { animation: none; }
+        .side-orn, .edge-line { transition: none; }
         .read-progress { display: none; }
         .btn, .btn-open, .slide, .slide-btn, .slide-dot { transition: none; }
         .btn:hover, .btn-open:hover { transform: none; }
@@ -393,6 +414,18 @@
     </style>
   </head>
   <body class="locked">
+    <div class="side-decor" aria-hidden="true">
+      <div class="edge-line edge-left"></div>
+      <div class="edge-line edge-right"></div>
+      <div class="side-orn" style="--d:1; top:10%; left:max(8px, calc(50% - 420px));"><span class="orn-shape diamond" style="animation-delay:-1s"></span></div>
+      <div class="side-orn" style="--d:0.6; top:30%; left:max(8px, calc(50% - 420px));"><span class="orn-shape ring" style="animation-delay:-3s"></span></div>
+      <div class="side-orn" style="--d:0.8; top:55%; left:max(8px, calc(50% - 420px));"><span class="orn-shape bar" style="animation-delay:-5s"></span></div>
+      <div class="side-orn" style="--d:0.5; top:78%; left:max(8px, calc(50% - 420px));"><span class="orn-shape dot" style="animation-delay:-2s"></span></div>
+      <div class="side-orn" style="--d:0.7; top:16%; right:max(8px, calc(50% - 420px));"><span class="orn-shape ring" style="animation-delay:-4s"></span></div>
+      <div class="side-orn" style="--d:1; top:38%; right:max(8px, calc(50% - 420px));"><span class="orn-shape diamond" style="animation-delay:-2.5s"></span></div>
+      <div class="side-orn" style="--d:0.45; top:62%; right:max(8px, calc(50% - 420px));"><span class="orn-shape dot" style="animation-delay:-6s"></span></div>
+      <div class="side-orn" style="--d:0.65; top:84%; right:max(8px, calc(50% - 420px));"><span class="orn-shape bar" style="animation-delay:-1.5s"></span></div>
+    </div>
 
     <div class="read-progress" id="readProgress" aria-hidden="true"></div>
     <!-- ================= SAMPUL ================= -->
@@ -686,11 +719,16 @@
 
         /* Tilt 3D sampul: bingkai miring mengikuti mouse / gerakan HP */
         var coverInner = document.querySelector(".cover-inner");
+        var sideDecor = document.querySelector(".side-decor");
         var tiltTX = 0, tiltTY = 0, tiltCX = 0, tiltCY = 0, tiltRun = false;
         function tiltLoop() {
           tiltCX += (tiltTX - tiltCX) * 0.16;
           tiltCY += (tiltTY - tiltCY) * 0.16;
           if (coverInner) coverInner.style.transform = "rotateX(" + tiltCX.toFixed(2) + "deg) rotateY(" + tiltCY.toFixed(2) + "deg)";
+          if (sideDecor) {
+            sideDecor.style.setProperty("--tx", (tiltCY * 1.4).toFixed(1) + "px");
+            sideDecor.style.setProperty("--ty", (tiltCX * 1.2).toFixed(1) + "px");
+          }
           if (Math.abs(tiltTX - tiltCX) > 0.01 || Math.abs(tiltTY - tiltCY) > 0.01) {
             requestAnimationFrame(tiltLoop);
           } else { tiltRun = false; }
@@ -706,11 +744,25 @@
           });
           coverEl.addEventListener("mouseleave", function () { tiltTX = 0; tiltTY = 0; tiltKick(); });
           window.addEventListener("deviceorientation", function (ev) {
-            if (coverEl.classList.contains("opened")) return;
             if (ev.gamma == null || ev.beta == null) return;
+            if (sideDecor) {
+              sideDecor.style.setProperty("--tx", (Math.max(-12, Math.min(12, ev.gamma / 2.5)) * 1.4).toFixed(1) + "px");
+              sideDecor.style.setProperty("--ty", (Math.max(-10, Math.min(10, (ev.beta - 45) / -2.5)) * 1.2).toFixed(1) + "px");
+            }
+            if (coverEl.classList.contains("opened")) return;
             tiltTY = Math.max(-12, Math.min(12, ev.gamma / 2.5));
             tiltTX = Math.max(-10, Math.min(10, (ev.beta - 45) / -2.5));
             tiltKick();
+          });
+        }
+
+        /* Hiasan sisi mengikuti mouse di seluruh halaman */
+        if (sideDecor && !reduceMotion) {
+          window.addEventListener("mousemove", function (ev) {
+            var nx = ev.clientX / window.innerWidth - 0.5;
+            var ny = ev.clientY / window.innerHeight - 0.5;
+            sideDecor.style.setProperty("--tx", (nx * 16).toFixed(1) + "px");
+            sideDecor.style.setProperty("--ty", (-ny * 12).toFixed(1) + "px");
           });
         }
 
@@ -854,6 +906,9 @@
               var rad = Math.round(999 - 983 * pp);
               profPhoto.style.borderRadius = rad + "px " + rad + "px 10px 10px";
             }
+          }
+          if (sideDecor && !reduceMotion) {
+            sideDecor.style.setProperty("--sy", (Math.sin(window.scrollY / 280) * 14).toFixed(1) + "px");
           }
         }
         if (!reduceMotion) {
