@@ -4,6 +4,7 @@
 // ditautkan ke proyek di dashboard Vercel.
 //
 // GET  /api/wishes -> { wishes: [{id, nama, instansi, hadir, ucapan, ts}, ...] } (terbaru dulu, maks 50)
+// GET  /api/wishes?page=N&limit=M -> { wishes, total, page, pages, limit } (limit 1..50, default 20)
 // POST /api/wishes -> { wish } (201). Batas: 5 kiriman per IP per 10 menit.
 
 const KEY = "wishes";
@@ -110,6 +111,26 @@ module.exports = async (req, res) => {
   try {
     if (req.method === "GET") {
       if (!kvReady()) return send(res, 503, { error: "guestbook_unavailable" });
+      // Paginasi: ?page=N&limit=M (limit 1..50, default 20). Tanpa parameter,
+      // perilaku lama tetap: 50 ucapan terbaru, tanpa info halaman.
+      var q = {};
+      try { q = Object.fromEntries(new URL(req.url || "/", "http://localhost").searchParams); } catch (e) {}
+      if (q.page !== undefined || q.limit !== undefined) {
+        var limit = Math.min(50, Math.max(1, parseInt(q.limit, 10) || 20));
+        var page = Math.max(1, parseInt(q.page, 10) || 1);
+        var totalData = await kv("/llen/" + KEY);
+        var total = Number(totalData.result) || 0;
+        var pages = Math.max(1, Math.ceil(total / limit));
+        if (page > pages) page = pages;
+        var start = (page - 1) * limit;
+        var pageData = await kv("/lrange/" + KEY + "/" + start + "/" + (start + limit - 1));
+        var pageWishes = (pageData.result || [])
+          .map((item) => {
+            try { return JSON.parse(item); } catch (e) { return null; }
+          })
+          .filter(Boolean);
+        return send(res, 200, { wishes: pageWishes, total: total, page: page, pages: pages, limit: limit });
+      }
       const data = await kv("/lrange/" + KEY + "/0/" + (MAX_LIST - 1));
       const wishes = (data.result || [])
         .map((item) => {
