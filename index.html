@@ -156,6 +156,15 @@
       .wish-text { margin: 0.45rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
       .wish-time { margin: 0.45rem 0 0; font-size: 0.8rem; color: var(--ink-soft); }
       .wish-empty { text-align: center; color: var(--ink-soft); font-style: italic; }
+      .wish-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.45rem; margin: 1.1rem 0 0; }
+      .wish-pages[hidden] { display: none; }
+      .page-btn { font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--navy); background: var(--paper-card); border: 1px solid var(--gold); border-radius: 999px; padding: 0.45rem 0.95rem; cursor: pointer; }
+      .page-btn:hover:not(:disabled) { background: #f3e9c9; }
+      .page-btn:disabled { opacity: 0.45; cursor: default; }
+      .page-num { min-width: 2.1rem; padding: 0.45rem 0.5rem; text-align: center; }
+      .page-num[aria-current="page"] { background: var(--gold); color: #fff; border-color: var(--gold); }
+      .page-dots { color: var(--ink-soft); padding: 0 0.1rem; }
+      .page-info { width: 100%; text-align: center; font-size: 0.85rem; color: var(--ink-soft); margin: 0.1rem 0 0; }
       .rsvp-ok { text-align: center; color: #2e6b34; font-weight: 600; margin: 0.8rem 0 0; }
       .rsvp-ok[hidden] { display: none; }
 
@@ -663,6 +672,7 @@
         </div>
         <p class="wish-count" id="wishCount" aria-live="polite"></p>
         <ul class="wish-list" id="wishList"></ul>
+        <nav class="wish-pages" id="wishPages" aria-label="Halaman buku tamu" hidden></nav>
         <p class="wish-empty" id="wishEmpty">Belum ada ucapan — jadilah yang pertama mengirimkan doa.</p>
       </section>
 
@@ -1003,6 +1013,11 @@
         var wishCount = document.getElementById("wishCount");
         var rsvpOk = document.getElementById("rsvpOk");
         var lastWishesJSON = "";
+        var wishPagesNav = document.getElementById("wishPages");
+        var wishPage = 1;
+        var wishTotalPages = 1;
+        var wishTotal = 0;
+        var WISH_PER_PAGE = 20;
         function timeLabel(ts) {
           var d = new Date(ts);
           if (isNaN(d.getTime())) return "";
@@ -1044,30 +1059,75 @@
           li.appendChild(tm);
           return li;
         }
-        function renderWishes(list) {
+        function renderWishes(list, total) {
           if (!wishList) return;
           wishList.innerHTML = "";
+          wishTotal = total || list.length;
           if (!list || !list.length) {
             wishEmpty.hidden = false;
             wishCount.textContent = "";
+            renderWishPages();
             return;
           }
           wishEmpty.hidden = true;
-          wishCount.textContent = list.length + " ucapan & doa";
+          wishCount.textContent = wishTotal + " ucapan & doa";
           list.forEach(function (w, i) {
             var card = wishCard(w, true);
             if (!reduceMotion) card.style.animationDelay = Math.min(i, 8) * 60 + "ms";
             wishList.appendChild(card);
           });
+          renderWishPages();
+        }
+        function wishPageList(pages, current) {
+          var out = [];
+          if (pages <= 7) { for (var i = 1; i <= pages; i++) out.push(i); return out; }
+          out.push(1);
+          var a = Math.max(2, current - 1), b = Math.min(pages - 1, current + 1);
+          if (a > 2) out.push("\u2026");
+          for (var j = a; j <= b; j++) out.push(j);
+          if (b < pages - 1) out.push("\u2026");
+          out.push(pages);
+          return out;
+        }
+        function renderWishPages() {
+          if (!wishPagesNav) return;
+          wishPagesNav.innerHTML = "";
+          if (wishTotalPages <= 1) { wishPagesNav.hidden = true; return; }
+          wishPagesNav.hidden = false;
+          function mkBtn(label, page, opts) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "page-btn" + (opts && opts.num ? " page-num" : "");
+            btn.textContent = label;
+            if (opts && opts.current) btn.setAttribute("aria-current", "page");
+            btn.disabled = !!(opts && opts.disabled);
+            if (!btn.disabled) btn.addEventListener("click", function () { wishPage = page; loadWishes(); wishPagesNav.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+            return btn;
+          }
+          wishPagesNav.appendChild(mkBtn("\u2039 Sebelumnya", wishPage - 1, { disabled: wishPage <= 1 }));
+          wishPageList(wishTotalPages, wishPage).forEach(function (p) {
+            if (p === "\u2026") { var s = document.createElement("span"); s.className = "page-dots"; s.textContent = "\u2026"; wishPagesNav.appendChild(s); return; }
+            wishPagesNav.appendChild(mkBtn(String(p), p, { num: true, current: p === wishPage }));
+          });
+          wishPagesNav.appendChild(mkBtn("Berikutnya \u203a", wishPage + 1, { disabled: wishPage >= wishTotalPages }));
+          var info = document.createElement("p");
+          info.className = "page-info";
+          info.textContent = "Halaman " + wishPage + " dari " + wishTotalPages;
+          wishPagesNav.appendChild(info);
         }
         function loadWishes() {
-          fetch("/api/wishes", { headers: { "Accept": "application/json" } })
+          fetch("/api/wishes?page=" + wishPage + "&limit=" + WISH_PER_PAGE, { headers: { "Accept": "application/json" } })
             .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
             .then(function (d) {
-              var json = JSON.stringify(d.wishes || []);
-              if (json === lastWishesJSON) return;
+              var list = d.wishes || [];
+              var total = typeof d.total === "number" ? d.total : list.length;
+              var pages = typeof d.pages === "number" ? d.pages : 1;
+              var json = JSON.stringify({ p: d.page || wishPage, w: list });
+              if (json === lastWishesJSON) { wishTotal = total; wishTotalPages = pages; renderWishPages(); return; }
               lastWishesJSON = json;
-              renderWishes(d.wishes || []);
+              wishPage = d.page || wishPage;
+              wishTotalPages = pages;
+              renderWishes(list, total);
             })
             .catch(function () { /* buku tamu tidak tersedia di salinan ini */ });
         }
@@ -1110,17 +1170,14 @@
             .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
             .then(function (d) {
               if (submitBtn) submitBtn.disabled = false;
-              var saved = d.wish || { nama: nama, instansi: instansi, hadir: hadir, ucapan: ucapan, ts: Date.now() };
-              var card = wishCard(saved, true);
-              wishList.insertBefore(card, wishList.firstChild);
-              wishEmpty.hidden = true;
-              wishCount.textContent = wishList.children.length + " ucapan & doa";
               lastWishesJSON = "";
+              wishPage = 1;
+              loadWishes();
               result.classList.remove("show");
               rsvpOk.hidden = false;
               rsvpOk.textContent = "Terima kasih! Ucapan Anda sudah tersimpan di buku tamu.";
               document.getElementById("fUcapan").value = "";
-              card.scrollIntoView({ behavior: "smooth", block: "center" });
+              wishList.scrollIntoView({ behavior: "smooth", block: "start" });
             })
             .catch(function () {
               if (submitBtn) submitBtn.disabled = false;
