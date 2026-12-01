@@ -151,6 +151,8 @@ module.exports = async (req, res) => {
       const hadir = body.hadir === "Berhalangan hadir" ? "Berhalangan hadir" : "Hadir";
       const ucapan = cleanStr(body.ucapan, 500);
       if (!nama) return send(res, 400, { error: "nama_required" });
+      if (!instansi) return send(res, 400, { error: "instansi_required" });
+      if (!ucapan) return send(res, 400, { error: "ucapan_required" });
 
       if (await rateLimited(clientIp(req))) {
         return send(res, 429, { error: "too_many" });
