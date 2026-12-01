@@ -166,6 +166,8 @@
       .page-dots { color: var(--ink-soft); padding: 0 0.1rem; }
       .page-info { width: 100%; text-align: center; font-size: 0.85rem; color: var(--ink-soft); margin: 0.1rem 0 0; }
       .rsvp-ok { text-align: center; color: #2e6b34; font-weight: 600; margin: 0.8rem 0 0; }
+      .rsvp-err { text-align: center; color: #9b2c2c; font-weight: 600; margin: 0.8rem 0 0; }
+      .rsvp-err[hidden] { display: none; }
       .rsvp-ok[hidden] { display: none; }
 
       /* ---------- Animasi maksimal tiap bagian (navy-emas) ---------- */
@@ -626,7 +628,7 @@
           </div>
           <div class="field">
             <label for="fInstansi">Instansi / Institusi</label>
-            <input type="text" id="fInstansi" name="instansi" autocomplete="organization" placeholder="Nama instansi (opsional)" />
+            <input type="text" id="fInstansi" name="instansi" autocomplete="organization" placeholder="Nama instansi" required />
           </div>
           <div class="field">
             <span id="lblHadir" style="display:block; font-weight:600; margin-bottom:0.35rem;">Konfirmasi Kehadiran</span>
@@ -642,8 +644,8 @@
             </div>
           </div>
           <div class="field">
-            <label for="fUcapan">Ucapan &amp; Doa (opsional)</label>
-            <textarea id="fUcapan" name="ucapan" placeholder="Tuliskan ucapan selamat dan doa untuk Prof. Lukman Setiawan"></textarea>
+            <label for="fUcapan">Ucapan &amp; Doa</label>
+            <textarea id="fUcapan" name="ucapan" placeholder="Tuliskan ucapan selamat dan doa untuk Prof. Lukman Setiawan" required></textarea>
           </div>
           <button class="btn btn-submit" type="submit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
@@ -661,6 +663,7 @@
             <p class="copy-ok" id="copyOk"></p>
           </div>
           <p class="rsvp-ok" id="rsvpOk" role="status" hidden></p>
+          <p class="rsvp-err" id="rsvpErr" role="alert" hidden></p>
         </form>
       </section>
 
@@ -1149,17 +1152,23 @@
         form.addEventListener("submit", function (ev) {
           ev.preventDefault();
           var nama = document.getElementById("fNama").value.trim();
-          if (!nama) {
-            document.getElementById("fNama").focus();
+          var instansi = document.getElementById("fInstansi").value.trim();
+          var ucapan = document.getElementById("fUcapan").value.trim();
+          var rsvpErr = document.getElementById("rsvpErr");
+          var missing = !nama ? ["fNama", "Nama Lengkap & Gelar"] : !instansi ? ["fInstansi", "Instansi / Institusi"] : !ucapan ? ["fUcapan", "Ucapan & Doa"] : null;
+          if (missing) {
+            var missEl = document.getElementById(missing[0]);
+            missEl.focus();
+            missEl.setAttribute("aria-invalid", "true");
             copyOk.textContent = "";
             result.classList.remove("show");
-            document.getElementById("fNama").setAttribute("aria-invalid", "true");
+            rsvpOk.hidden = true;
+            if (rsvpErr) { rsvpErr.hidden = false; rsvpErr.textContent = "Mohon isi " + missing[1] + " terlebih dahulu \u2014 semua kolom wajib diisi."; }
             return;
           }
-          document.getElementById("fNama").removeAttribute("aria-invalid");
-          var instansi = document.getElementById("fInstansi").value.trim();
+          ["fNama", "fInstansi", "fUcapan"].forEach(function (id) { document.getElementById(id).removeAttribute("aria-invalid"); });
+          if (rsvpErr) rsvpErr.hidden = true;
           var hadir = form.querySelector('input[name="hadir"]:checked').value;
-          var ucapan = document.getElementById("fUcapan").value.trim();
           var submitBtn = form.querySelector(".btn-submit");
           if (submitBtn) submitBtn.disabled = true;
           fetch("/api/wishes", {
